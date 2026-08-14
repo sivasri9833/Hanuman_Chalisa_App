@@ -93,6 +93,7 @@ function App() {
   const dayOfYear = getDayOfYear();
   
   const dailyImage = hanumanImages[dayOfYear % hanumanImages.length];
+  // const dailyImage = "/images/hanuman-32.jpg";
   const strengthMessage = strengthMessages[dayOfYear % strengthMessages.length];
 
   // Action: User completes the 40 chaupais and concluding Doha
