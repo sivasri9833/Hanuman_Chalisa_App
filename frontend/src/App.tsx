@@ -19,15 +19,15 @@ import { AudioPlayer } from './components/AudioPlayer';
 
 function App() {
   const [activeTab, setActiveTab] = useState<TabType>('home');
-  
+  const [isReadingAgain, setIsReadingAgain] = useState(false);
   
   // Custom Settings States
   const [language, setLanguage] = useState<'hindi' |'telugu'| 'transliteration' | 'meaning'>(() => 
-    storage.get<'hindi' | 'telugu'| 'transliteration' | 'meaning'>('settings_language', 'hindi')
+    storage.get<'hindi' | 'telugu'| 'transliteration' | 'meaning'>('settings_language', 'telugu')
   );
   
   const [animationIntensity, setAnimationIntensity] = useState<'none' | 'subtle' | 'full'>(() => 
-    storage.get<'none' | 'subtle' | 'full'>('settings_animations', 'full')
+    storage.get<'none' | 'subtle' | 'full'>('settings_animations', 'none')
   );
 
   const [soundSettings, setSoundSettings] = useState(() => 
@@ -96,13 +96,23 @@ function App() {
   const strengthMessage = strengthMessages[dayOfYear % strengthMessages.length];
 
   // Action: User completes the 40 chaupais and concluding Doha
+  // const handleCompleteChalisa = () => {
+  //   setCompletedToday(true);
+  //   completeDay();
+  //   playBell();
+  //   setActiveTab('chalisa'); // Shift view to render completion card
+  // };
   const handleCompleteChalisa = () => {
+  // Only increase the streak on the first completion of the day
+  if (!completedToday) {
     setCompletedToday(true);
     completeDay();
-    playBell();
-    setActiveTab('chalisa'); // Shift view to render completion card
-  };
-  
+  }
+
+  playBell();
+  setIsReadingAgain(false);
+  setActiveTab('chalisa');
+};
 //   const handleCompleteChalisa = () => {
 //   setCompletedToday(true);
 
@@ -125,16 +135,30 @@ function App() {
     switch (activeTab) {
       case 'chalisa':
         // If they already completed the Sadhana for the day, directly show completion banner
-        if (completedToday) {
-          return (
-            <CompletionScreen
-              streak={streak}
-              totalDays={totalCompletedDays}
-              onReturn={() => setActiveTab('home')}
-              bgImage={dailyImage}
-            />
-          );
-        }
+        // if (completedToday) {
+        //   return (
+        //     <CompletionScreen
+        //       streak={streak}
+        //       totalDays={totalCompletedDays}
+        //       onReturn={() => setActiveTab('home')}
+        //       bgImage={dailyImage}
+        //     />
+        //   );
+        // }
+        if (completedToday && !isReadingAgain) {
+  return (
+    <CompletionScreen
+      streak={streak}
+      totalDays={totalCompletedDays}
+      onReturn={() => setActiveTab('home')}
+      onReadAgain={() => {
+        setIsReadingAgain(true);
+        setCurrentChaupai(0);
+      }}
+      bgImage={dailyImage}
+    />
+  );
+}
 
         // Show reading notebook directly (strength message shown on home screen)
         return (

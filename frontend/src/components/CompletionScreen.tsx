@@ -2,17 +2,21 @@ import React, { useEffect, useState } from 'react';
 import { Heart } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
+
 interface CompletionScreenProps {
   streak: number;
   totalDays: number;
   onReturn: () => void;
+  onReadAgain: () => void;
   bgImage: string;
 }
+
 
 export const CompletionScreen: React.FC<CompletionScreenProps> = ({
   streak,
   totalDays,
   onReturn,
+  onReadAgain,
   bgImage
 }) => {
   const [imageError, setImageError] = useState(false);
@@ -181,7 +185,12 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
         >
           RETURN TOMORROW
         </button>
-        
+        <button
+          onClick={onReadAgain}
+          className="btn-gold w-full max-w-xs py-4 text-base font-bold shadow-lg"
+        >
+            Read Again
+        </button>
         <div className="flex items-center gap-1 text-[9px] tracking-wider text-[#bda697] uppercase">
           <Heart size={9} className="text-[#58181a] fill-[#58181a]" />
           <span>Keep your practice active tomorrow</span>
