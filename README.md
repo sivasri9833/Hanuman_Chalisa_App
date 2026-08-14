@@ -1,219 +1,505 @@
-# AI Tender Management Agent
+# 🪔 Hanuman Chalisa Daily
 
-A production-ready, full-stack AI Tender Management Agent built with **React (Vite)** on the frontend and **FastAPI (Python)** on the backend. This system allows organizations to upload multiple tender documents (even scanned PDFs via EasyOCR), automatically parse critical metadata parameters, compute and persist embeddings inside ChromaDB, perform comparative side-by-side matrices, and interact via a RAG (Retrieval-Augmented Generation) chat interface with precise page citations.
+> **A sacred digital notebook for daily Hanuman Chalisa practice, reflection, courage, and mental strength.**
 
----
+Hanuman Chalisa Daily is a premium, mobile-first devotional web application designed to turn the daily reading of the **40 chaupais of Hanuman Chalisa** into a peaceful and meaningful digital experience.
 
-## Architecture Diagram
-
-```mermaid
-graph TD
-    User([User])
-    
-    subgraph Frontend [React + Vite App]
-        Dashboard[Dashboard Page]
-        UploadZone[Upload Zone Component]
-        TenderSummary[Tender Summary Page]
-        ComparisonView[Tender Comparison Deck]
-        ChatBot[AI Chat Assistant]
-        SettingsPage[Settings & DB Management]
-    end
-    
-    subgraph Backend [FastAPI Server]
-        API_Main[main.py app]
-        PDF_Parser[pdf_parser.py - PyMuPDF & pdfplumber]
-        OCR_Engine[ocr_engine.py - EasyOCR Fallback]
-        Vector_DB[vector_db.py - ChromaDB Manager]
-        Gemini_AI[Gemini API Services - Extractor, Summarizer, Timeline, Checklist]
-    end
-    
-    subgraph Storage [Persistent Storage]
-        Local_PDFs[(Local Uploads Directory)]
-        Local_JSONs[(Cached Extractions)]
-        Chroma_DB[(Chroma Vector DB)]
-    end
-
-    User --> Dashboard
-    UploadZone -->|POST /upload| API_Main
-    API_Main -->|Parse Text/Tables| PDF_Parser
-    PDF_Parser -->|If scanned| OCR_Engine
-    API_Main -->|Chunk & Embed| Vector_DB
-    Vector_DB -->|Store vectors| Chroma_DB
-    
-    API_Main -->|Parameters Extraction| Gemini_AI
-    Gemini_AI -->|Generate summary/timeline/checklist| Local_JSONs
-    
-    ChatBot -->|POST /chat| API_Main
-    API_Main -->|Retrieve Chunks| Vector_DB
-    API_Main -->|Synthesize response with Context| Gemini_AI
-    
-    ComparisonView -->|POST /compare| API_Main
-    API_Main -->|Load parameters & Excel export| Local_JSONs
-```
+The application combines a traditional sacred notebook aesthetic with modern React animations, daily progress tracking, devotional imagery, and mental-strength reflection.
 
 ---
 
-## How the RAG Pipeline Works
+## ✨ Features
 
-1. **Document Chunking**: Each PDF page is processed. Its text content is partitioned into smaller segments of **1000 characters** with an overlap of **200 characters** to preserve contextual boundaries.
-2. **Embedding Generation**: The text chunks are processed using the `sentence-transformers/all-MiniLM-L6-v2` model to compute dense vector embeddings (384 dimensions).
-3. **Storage**: The vector embeddings, text chunks, page numbers, filenames, and tender IDs are saved as metadata records within a local **ChromaDB** collection.
-4. **Query & Retrieval**: When a user asks a question, the question is embedded using the same model. ChromaDB performs a cosine similarity lookup to fetch the top 5 most relevant segments.
-5. **Contextual Synthesization**: The retrieved snippets (with page references) are formatted into a strict system prompt. The prompt directs **Gemini 1.5 Flash** to answer the question using **ONLY** the provided context. If the query cannot be answered from the text, it returns: `"I could not find this information in the uploaded tender."`
+### 🕉️ Daily Hanuman Experience
 
----
+* Daily Hanuman devotional image
+* Deterministic image selection based on the day
+* Daily mental-strength message
+* Today's challenge/reflection
+* Peaceful devotional interface
+* Premium dark brown, maroon, black, and golden visual theme
 
-## Folder Structure
+### 📖 40-Chaupai Reading Experience
+
+* Read all **40 Hanuman Chalisa chaupais one by one**
+* Individual notebook-style page for each chaupai
+* Hindi text
+* Transliteration
+* Meaning
+* Previous/Next navigation
+* Progress indicator such as `7 / 40`
+* Smooth page-turn animations
+
+### 🔥 Progressive Hanuman Reveal
+
+One of the core features of the application.
+
+As the user progresses through the 40 chaupais, the Hanuman artwork is progressively revealed.
 
 ```text
-c:\Users\win 11\Desktop\Assignment
-├── backend/
-│   ├── chroma_db/             # Persistent ChromaDB collections
-│   ├── database/              # DB init utilities
-│   ├── models/                # Pydantic request/response models
-│   ├── ocr/
-│   │   ├── __init__.py
-│   │   └── ocr_engine.py      # EasyOCR scanned PDF handler
-│   ├── rag/
-│   │   ├── __init__.py
-│   │   └── vector_db.py       # ChromaDB embedding & retrieval service
-│   ├── routes/
-│   │   ├── __init__.py
-│   │   ├── chat.py            # Chat RAG routes
-│   │   ├── compare.py         # Comparative analysis & Excel download
-│   │   ├── health.py          # App health check route
-│   │   └── tender.py          # Upload, process, list, PDF/JSON export
-│   ├── services/
-│   │   ├── __init__.py
-│   │   ├── checklist.py       # CA certificate & compliance checklist
-│   │   ├── extractor.py       # 22 structural field extractions
-│   │   ├── pdf_parser.py      # pdfplumber table & PyMuPDF text reader
-│   │   ├── summarizer.py      # Executive summary creator
-│   │   └── timeline.py        # Milestone scheduler
-│   ├── uploads/               # Saved PDFs and extracted JSON caches
-│   ├── .env                   # API keys and port configs
-│   ├── config.py              # Configurations settings loader
-│   ├── main.py                # FastAPI entry point
-│   ├── requirements.txt       # Backend dependencies
-│   └── test_api.py            # 5 automated test cases
-└── frontend/
-    ├── src/
-    │   ├── assets/
-    │   ├── components/
-    │   │   ├── Sidebar.tsx    # Sidebar theme & navigation
-    │   │   └── UploadZone.tsx # Drag & drop file queue
-    │   ├── pages/
-    │   │   ├── Chat.tsx       # QA Chat pane with source citations
-    │   │   ├── Dashboard.tsx  # Search & tender listings
-    │   │   ├── Settings.tsx   # DB reset & API Key configuration
-    │   │   ├── TenderComparison.tsx # Comparative matrix & Excel triggers
-    │   │   ├── TenderSummary.tsx # Timeline tracks & 22-field tables
-    │   │   └── Upload.tsx     # Loader cards
-    │   ├── App.tsx            # Main routes and states
-    │   ├── index.css          # Design system & dark/light variables
-    │   └── main.tsx
-    ├── index.html
-    ├── package.json
-    ├── tsconfig.json
-    └── vite.config.ts
+1 / 40   →   2.5%
+10 / 40  →   25%
+20 / 40  →   50%
+30 / 40  →   75%
+39 / 40  →   97.5%
+40 / 40  →   100%
+```
+
+The reveal uses visual effects such as:
+
+* Image masking
+* Radial reveal
+* Golden glow
+* Particles
+* Light effects
+* Smooth transitions
+
+After completing all 40 chaupais, the complete Hanuman artwork is revealed.
+
+---
+
+## 🪔 Completion Experience
+
+After completing all 40 chaupais, the application presents a dedicated completion experience.
+
+The final screen includes:
+
+* Full Hanuman artwork
+* Golden light effects
+* Floating particles
+* Diya animation
+* Completion message
+* Daily practice completion state
+
+Example:
+
+> **40 / 40**
+>
+> You completed today's Hanuman Chalisa.
+>
+> Remember Hanuman's strength.
+> Carry it into your day.
+>
+> **Be courageous. Be disciplined. Keep moving.**
+>
+> 🙏 **JAI HANUMAN** 🙏
+
+---
+
+## 🔥 Streak & Progress Tracking
+
+The application uses `localStorage` to maintain the user's daily practice.
+
+It tracks:
+
+* Current streak
+* Total completed days
+* Last completion date
+* Current chaupai progress
+* Completion history
+* Daily challenge
+* Daily image selection
+
+Example:
+
+```text
+🔥 7 Day Streak
+
+Keep the practice alive.
+```
+
+Progress is preserved even when the user closes and reopens the browser.
+
+---
+
+## 📅 Devotional Calendar
+
+A simple devotional calendar displays completed practice days.
+
+Completed days are represented using subtle devotional indicators such as:
+
+```text
+🪔
+```
+
+The calendar is designed to feel like part of a spiritual journal rather than a conventional productivity dashboard.
+
+---
+
+## 💪 Daily Strength Messages
+
+Each day provides a short message inspired by qualities traditionally associated with Lord Hanuman:
+
+* Courage
+* Strength
+* Discipline
+* Focus
+* Devotion
+* Humility
+* Perseverance
+* Faith
+* Patience
+* Self-control
+* Confidence
+* Service
+
+Example:
+
+> "A focused mind does not chase every distraction."
+
+---
+
+## 🧘 Daily Mental Challenge
+
+The application encourages users to connect Hanuman's qualities with their own daily life.
+
+Example:
+
+```text
+Today's Challenge
+
+What will you face today with courage?
+
+[ Write your answer... ]
+
+[ SAVE ]
+```
+
+The response is saved locally using `localStorage`.
+
+---
+
+## 🎵 Audio Player
+
+An optional Hanuman Chalisa audio player provides:
+
+* Play
+* Pause
+* Seek
+* Volume control
+* Replay
+* Audio progress
+
+Audio does **not autoplay**. The user explicitly chooses when to play it.
+
+---
+
+## 📱 Mobile-First Design
+
+The application is primarily designed for mobile browsers.
+
+Target screen sizes include:
+
+```text
+360px
+390px
+412px
+```
+
+The interface uses:
+
+* Touch-friendly controls
+* Responsive layouts
+* `100dvh`
+* Mobile-first typography
+* Large interactive buttons
+* Smooth animations
+
+On desktop, the experience is centered within a mobile-style sacred notebook layout.
+
+---
+
+## 🎨 Design Philosophy
+
+The application intentionally avoids the appearance of a normal website or dashboard.
+
+The visual language combines:
+
+**Ancient Indian devotional notebook + modern meditation application**
+
+### Visual elements
+
+* Dark brown
+* Deep maroon
+* Black
+* Warm golden tones
+* Parchment textures
+* Gold borders
+* Diya glow
+* Temple-inspired elements
+* Soft particles
+* Cinematic Hanuman imagery
+* Subtle animations
+* Elegant typography
+
+The goal is to create a feeling of:
+
+> **Peace + Devotion + Courage + Strength + Discipline**
+
+---
+
+## 🛠️ Technology Stack
+
+### Frontend
+
+* React.js
+* JavaScript
+* Vite
+* CSS
+* Framer Motion
+* Lucide React
+
+### Browser APIs
+
+* HTML5 Audio API
+* localStorage
+* Web Storage API
+
+### Development Tools
+
+* npm
+* Git
+* GitHub
+
+---
+
+## 📂 Project Structure
+
+```text
+src/
+│
+├── components/
+│   ├── HomeScreen.jsx
+│   ├── DailyStrength.jsx
+│   ├── Notebook.jsx
+│   ├── ChaupaiPage.jsx
+│   ├── PageTurn.jsx
+│   ├── HanumanReveal.jsx
+│   ├── ProgressBar.jsx
+│   ├── AudioPlayer.jsx
+│   ├── CompletionScreen.jsx
+│   ├── Streak.jsx
+│   ├── Calendar.jsx
+│   ├── DailyChallenge.jsx
+│   └── Navigation.jsx
+│
+├── data/
+│   ├── chalisa.js
+│   ├── strengthMessages.js
+│   └── hanumanImages.js
+│
+├── hooks/
+│   ├── useDailyProgress.js
+│   ├── useStreak.js
+│   └── useAudio.js
+│
+├── utils/
+│   ├── dateUtils.js
+│   └── storage.js
+│
+├── App.jsx
+├── main.jsx
+└── index.css
 ```
 
 ---
 
-## Installation & Setup
+## 🚀 Getting Started
 
-### Prerequisites
-- Node.js (v18+)
-- Python (v3.10+)
+### 1. Clone the repository
 
-### 1. Backend Setup
-Navigate to the `backend/` directory:
 ```bash
-cd backend
+git clone https://github.com/sivasri9833/Hanuman_Chalisa_App.git
 ```
 
-Create a virtual environment and activate it:
+### 2. Navigate to the project
+
 ```bash
-# On Windows
-python -m venv .venv
-.\.venv\Scripts\activate
+cd Hanuman_Chalisa_App
 ```
 
-Install the dependencies:
-```bash
-pip install -r requirements.txt
-```
+### 3. Install dependencies
 
-Create a `.env` file or update the existing one:
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
-HOST=127.0.0.1
-PORT=8000
-```
-
-Start the FastAPI server:
-```bash
-python main.py
-# or uvicorn main:app --reload
-```
-
----
-
-### 2. Frontend Setup
-Navigate to the `frontend/` directory:
-```bash
-cd ../frontend
-```
-
-Install the node modules:
 ```bash
 npm install
 ```
 
-Start the Vite development server:
+### 4. Start the development server
+
 ```bash
 npm run dev
 ```
-Open `http://localhost:5173` in your browser.
+
+The application will be available at the local development URL provided by Vite.
 
 ---
 
-## Running Automated Tests
+## 🏗️ Build for Production
 
-To execute the 5 test cases checking health, chat fallbacks, validation, and processing logic:
+Create a production build:
+
 ```bash
-cd backend
-.\.venv\Scripts\python -m unittest test_api.py
+npm run build
+```
+
+Preview the production build:
+
+```bash
+npm run preview
 ```
 
 ---
 
-## Deployment Steps
+## 🔄 Application Flow
 
-### Backend (Render)
-1. Commit the `backend/` directory to a GitHub repository.
-2. In Render, select **New Web Service**.
-3. Link your GitHub repository.
-4. Set the build command:
-   ```bash
-   pip install -r requirements.txt
-   ```
-5. Set the start command:
-   ```bash
-   uvicorn main:app --host 0.0.0.0 --port $PORT
-   ```
-6. Add `GEMINI_API_KEY` under **Environment Variables** in the Render settings page.
-
-### Frontend (Vercel)
-1. Commit the `frontend/` directory to a GitHub repository.
-2. In Vercel, click **New Project** and import the repository.
-3. Configure the output directory as `dist` and build command as `npm run build`.
-4. (Optional) Set `VITE_API_URL` to point to your live Render backend URL.
-5. Click **Deploy**.
+```text
+              🪔
+        Open Hanuman Chalisa Daily
+                 ↓
+          Daily Hanuman Image
+                 ↓
+        Daily Strength Message
+                 ↓
+          Today's Challenge
+                 ↓
+        Start Today's Chalisa
+                 ↓
+             Chaupai 1
+                 ↓
+              Next
+                 ↓
+             Chaupai 2
+                 ↓
+                ...
+                 ↓
+             Chaupai 40
+                 ↓
+       Complete Hanuman Reveal
+                 ↓
+         Completion Screen
+                 ↓
+            🔥 Streak
+```
 
 ---
 
-## Future Improvements
-- **Optical Character Recognition (OCR) Speedups**: Transition from EasyOCR (CPU) to PaddleOCR or a GPU-accelerated server in cloud production environments.
-- **Multiple Collection Names**: Support indexing multiple folders or teams using individual Chroma collections.
-- **Advanced Citations**: Display highlighted blocks inside a PDF viewer on the frontend matching the exact paragraph bounding box.
+## 🧠 Progressive Reveal Concept
+
+The Hanuman image is treated as a visual representation of the user's spiritual and mental progress.
+
+Each completed chaupai contributes to the reveal:
+
+```text
+                HANUMAN
+                   ↑
+                   │
+          Progressive Reveal
+                   │
+       ┌───────────┴───────────┐
+       │                       │
+   Chaupai 1               Chaupai 40
+    2.5%                      100%
+       │                       │
+       └──── Daily Practice ───┘
+```
+
+This creates a visual sense of accomplishment instead of relying only on numbers or progress bars.
+
+---
+
+## ♿ Accessibility
+
+The application aims to provide an accessible experience through:
+
+* Semantic HTML
+* Accessible buttons
+* Keyboard navigation
+* Image alternative text
+* Sufficient color contrast
+* Touch-friendly controls
+* Reduced-motion support
+
+When the user's device has reduced-motion preferences enabled, heavy animations can be reduced or disabled.
+
+---
+
+## 🔒 Data & Privacy
+
+The application is designed with local-first progress tracking.
+
+Daily practice information such as:
+
+* Streak
+* Progress
+* Challenge responses
+* Completion history
+
+is stored locally using browser `localStorage`.
+
+No account is required for basic usage.
+
+---
+
+## 🎯 Future Improvements
+
+Possible future enhancements include:
+
+* 🌅 More devotional themes
+* 🪔 Additional daily spiritual practices
+* 📿 Mala/Japa counter
+* 🔔 Optional daily reminders
+* 🌍 Multiple language support
+* 🎙️ Multiple audio recordings
+* 📊 Long-term practice insights
+* ☁️ Optional cloud synchronization
+* 📱 PWA / installable mobile application
+* 🌙 Additional meditation modes
+
+---
+
+## 📌 Project Status
+
+**Completed / Actively Improving**
+
+The core experience focuses on:
+
+* Daily Hanuman image
+* 40-chaupai reading
+* Progressive Hanuman reveal
+* Daily strength message
+* Daily challenge
+* Completion experience
+* Streak tracking
+* Responsive mobile-first design
+
+---
+
+## 🙏 Purpose
+
+This project was created to make daily Hanuman Chalisa practice feel more intentional and engaging.
+
+Rather than simply reading verses on a webpage, the application encourages the user to:
+
+**Pause → Read → Reflect → Continue**
+
+The goal is to begin each day with:
+
+> **Courage in the mind.
+> Discipline in action.
+> Strength in character.**
+
+---
+
+## 🪔 Jai Hanuman
+
+**May every day's practice bring courage, discipline, strength, and devotion.**
+
+🙏 **JAI HANUMAN** 🙏
+
+---
+
+## 👩‍💻 Author
+
+**Siva Manga Sri Chinni Nalla**
+
+Built with ❤️ using React.js.
